@@ -1,20 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import {
-  Check,
   Clock,
-  Download,
   FileCheck2,
   FolderGit2,
   History,
   LogOut,
-  Maximize2,
   Menu,
   MessageSquare,
-  Minimize2,
   Search,
   Settings,
-  Share2,
   SquarePen,
   X,
 } from 'lucide-react';
@@ -44,7 +39,6 @@ import {
   subscribeUserScans,
 } from './lib/scanStore';
 import type { AnalysisRecord } from './types/report';
-import { downloadTextFile } from './utils/format';
 
 type ActiveSection = 'chat' | 'history' | 'repositories' | 'report' | 'settings';
 
@@ -138,7 +132,6 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
-  const [sharedFlash, setSharedFlash] = useState(false);
 
   const [defaultExport, setDefaultExport] = useState<ExportFormat>(() => loadDefaultExport());
   const [history, setHistory] = useState<AnalysisRecord[]>(() => loadHistory());
@@ -428,45 +421,6 @@ export default function App() {
     }
   };
 
-  const handleShare = async () => {
-    const shareText = activeRecord
-      ? activeRecord.report.exports.markdown
-      : typeof window !== 'undefined'
-        ? window.location.href
-        : 'repogaurd';
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setSharedFlash(true);
-      setTimeout(() => setSharedFlash(false), 1800);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  };
-
-  const handleDownloadActive = () => {
-    const target = activeRecord ?? history[0];
-    if (!target) {
-      setSection('chat');
-      return;
-    }
-    const slug = target.report.projectName.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase();
-    if (defaultExport === 'json') {
-      downloadTextFile(
-        `${slug}-repogaurd.json`,
-        JSON.stringify(target.report, null, 2),
-        'application/json;charset=utf-8',
-      );
-    } else if (defaultExport === 'cli') {
-      downloadTextFile(`${slug}-repogaurd.txt`, target.report.exports.cliText);
-    } else {
-      downloadTextFile(
-        `${slug}-security-report.md`,
-        target.report.exports.markdown,
-        'text/markdown;charset=utf-8',
-      );
-    }
-  };
-
   const headerTitle =
     section === 'chat'
       ? 'New Chat'
@@ -504,7 +458,8 @@ export default function App() {
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label="Close sidebar"
-          className="min-[500px]:hidden p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.08] cursor-pointer"
+          title="Close sidebar"
+          className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-white/[0.08] transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -647,14 +602,17 @@ export default function App() {
         {/* Top Bar matching mockup */}
         <header className="sticky top-0 z-30 h-14 bg-[#08080A]/95 backdrop-blur-xs border-b border-white/[0.08] px-4 sm:px-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-label="Toggle sidebar"
-              className="min-[500px]:hidden p-1.5 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg cursor-pointer"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open sidebar"
+                title="Open sidebar"
+                className="p-1.5 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+            )}
             <span className="text-sm font-medium text-zinc-200 truncate">{headerTitle}</span>
           </div>
 
@@ -668,44 +626,6 @@ export default function App() {
               className="p-2 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Copy report or link"
-              title={sharedFlash ? 'Copied to clipboard' : 'Copy review note or link'}
-              className="p-2 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
-            >
-              {sharedFlash ? (
-                <Check className="w-4 h-4 text-emerald-400" />
-              ) : (
-                <Share2 className="w-4 h-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleDownloadActive}
-              aria-label="Download latest report"
-              title={activeRecord || history[0] ? 'Download report' : 'Scan a repo to download report'}
-              className="p-2 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((prev) => !prev)}
-              aria-label={sidebarOpen ? 'Expand workspace' : 'Show sidebar'}
-              title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-              className="hidden min-[500px]:inline-flex p-2 text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition-colors cursor-pointer"
-            >
-              {sidebarOpen ? (
-                <Maximize2 className="w-4 h-4" />
-              ) : (
-                <Minimize2 className="w-4 h-4" />
-              )}
             </button>
 
             <div className="w-px h-4 bg-white/[0.1] mx-1 hidden sm:block" aria-hidden="true" />
