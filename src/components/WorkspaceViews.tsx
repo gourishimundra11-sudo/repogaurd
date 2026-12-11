@@ -3,8 +3,6 @@ import { addDoc, collection } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import {
   ArrowRight,
-  Check,
-  Copy,
   FileArchive,
   FolderOpen,
   Github,
@@ -13,8 +11,6 @@ import {
   RefreshCw,
   Search,
   Send,
-  ShieldAlert,
-  Terminal,
   Trash2,
   X,
 } from 'lucide-react';
@@ -22,12 +18,7 @@ import { db } from '../lib/firebase';
 import type { AnalysisRecord } from '../types/report';
 import { formatBytes, formatTimestamp } from '../utils/format';
 
-export interface ScanConstraints {
-  maxFileSizeMiB: number;
-  flagEmptyFiles: boolean;
-  requireTests: boolean;
-  defaultExport: 'markdown' | 'cli' | 'json';
-}
+export type ExportFormat = 'markdown' | 'cli' | 'json';
 
 /* -------------------------------------------------------------------------- */
 /*  History View                                                              */
@@ -331,154 +322,20 @@ export function RepositoriesView({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Constraints & Rules View (Configurable + CLI Reference)                   */
-/* -------------------------------------------------------------------------- */
-const IGNORED_DIRS = ['.git', '.hg', '.svn', '__pycache__', 'node_modules', '.venv'];
-
-export function ConstraintsView({
-  constraints,
-  onChange,
-}: {
-  constraints: ScanConstraints;
-  onChange: (next: ScanConstraints) => void;
-}) {
-  const [copied, setCopied] = useState(false);
-  const cliCommand = 'python3 repocheck/repocheck.py repocheck/samples/good --full';
-
-  const handleCopyCli = async () => {
-    try {
-      await navigator.clipboard.writeText(cliCommand);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // Ignore clipboard failures
-    }
-  };
-
-  return (
-    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <div className="pb-5 border-b border-white/[0.08]">
-        <h1 className="text-xl font-semibold text-white">Scan Constraints & Rules</h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Configure active repository review thresholds and inspect safety boundaries enforced by repogaurd.
-        </p>
-      </div>
-
-      {/* Configurable Constraints */}
-      <div className="bg-[#141416] border border-white/[0.08] rounded-xl divide-y divide-white/[0.08]">
-        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-sm font-medium text-white">Oversized file threshold</h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Flag regular files larger than this limit in reports (default: 1 MiB).
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1 p-1 bg-black border border-white/[0.08] rounded-lg shrink-0">
-            {[0.5, 1, 2, 5].map((mib) => (
-              <button
-                key={mib}
-                type="button"
-                onClick={() => onChange({ ...constraints, maxFileSizeMiB: mib })}
-                className={`px-2.5 py-1 text-xs font-mono tabular-nums rounded-md transition-colors cursor-pointer ${
-                  constraints.maxFileSizeMiB === mib
-                    ? 'bg-white text-black font-semibold'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {mib} MiB
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="p-5 flex items-center justify-between gap-4 cursor-pointer">
-          <div>
-            <p className="text-sm font-medium text-white">Flag 0-byte empty files</p>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Highlight empty placeholder or unfinished files in the inspection breakdown.
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={constraints.flagEmptyFiles}
-            onChange={(e) => onChange({ ...constraints, flagEmptyFiles: e.target.checked })}
-            className="h-4 w-4 rounded accent-white cursor-pointer"
-          />
-        </label>
-
-        <label className="p-5 flex items-center justify-between gap-4 cursor-pointer">
-          <div>
-            <p className="text-sm font-medium text-white">Require automated tests</p>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              Include a medium-priority finding when no test folders, test files, or configs are detected.
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={constraints.requireTests}
-            onChange={(e) => onChange({ ...constraints, requireTests: e.target.checked })}
-            className="h-4 w-4 rounded accent-white cursor-pointer"
-          />
-        </label>
-      </div>
-
-      {/* Built-in Safety Guardrails */}
-      <section className="space-y-3">
-        <h2 className="text-xs font-medium text-zinc-500">Built-in Safety Guardrails</h2>
-        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-5 space-y-3 text-sm text-zinc-300">
-          <div className="flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" />
-            <p>
-              <span className="text-white font-medium">Zero secret reading:</span> Environment files (
-              <code className="font-mono text-xs text-zinc-200">.env</code>) are checked by path and Git tree only—their contents are never opened.
-            </p>
-          </div>
-          <p className="text-xs text-zinc-400 pl-6.5">
-            Skipped folders: <span className="font-mono text-zinc-300">{IGNORED_DIRS.join(', ')}</span>
-          </p>
-          <p className="text-xs text-zinc-400 pl-6.5">
-            ZIP limits: 25 MiB upload · 100 MiB uncompressed · 10,000 entries · symlinks & path traversal blocked.
-          </p>
-        </div>
-      </section>
-
-      {/* CLI Equivalent */}
-      <section className="space-y-3">
-        <h2 className="text-xs font-medium text-zinc-500">Local Python CLI</h2>
-        <div className="bg-[#141416] border border-white/[0.08] rounded-xl p-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0 overflow-x-auto">
-            <Terminal className="w-4 h-4 text-zinc-500 shrink-0" />
-            <code className="text-xs font-mono text-zinc-200 whitespace-nowrap">{cliCommand}</code>
-          </div>
-          <button
-            type="button"
-            onClick={handleCopyCli}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white border border-white/[0.1] rounded-md shrink-0 cursor-pointer"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Settings View                                                             */
 /* -------------------------------------------------------------------------- */
 export function SettingsView({
   user,
-  constraints,
-  onChangeConstraints,
+  defaultExport,
+  onChangeDefaultExport,
   onOpenLogin,
   onSignOut,
   onClearHistory,
   historyCount,
 }: {
   user: User | null;
-  constraints: ScanConstraints;
-  onChangeConstraints: (next: ScanConstraints) => void;
+  defaultExport: ExportFormat;
+  onChangeDefaultExport: (next: ExportFormat) => void;
   onOpenLogin: () => void;
   onSignOut: () => void;
   onClearHistory: () => void;
@@ -544,9 +401,9 @@ export function SettingsView({
               <button
                 key={key}
                 type="button"
-                onClick={() => onChangeConstraints({ ...constraints, defaultExport: key })}
+                onClick={() => onChangeDefaultExport(key)}
                 className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer ${
-                  constraints.defaultExport === key
+                  defaultExport === key
                     ? 'bg-white text-black font-semibold'
                     : 'text-zinc-400 hover:text-white'
                 }`}
@@ -729,7 +586,7 @@ export function QuickSearchModal({
   history: AnalysisRecord[];
   onClose: () => void;
   onSelectRecord: (id: string) => void;
-  onNavigate: (view: 'chat' | 'history' | 'repositories' | 'report' | 'constraints' | 'settings') => void;
+  onNavigate: (view: 'chat' | 'history' | 'repositories' | 'report' | 'settings') => void;
 }) {
   const [query, setQuery] = useState('');
 
@@ -748,7 +605,6 @@ export function QuickSearchModal({
     { label: 'History', view: 'history' as const },
     { label: 'Repositories', view: 'repositories' as const },
     { label: 'Security Report', view: 'report' as const },
-    { label: 'Constraints', view: 'constraints' as const },
     { label: 'Settings', view: 'settings' as const },
   ].filter((item) => !q || item.label.toLowerCase().includes(q));
 

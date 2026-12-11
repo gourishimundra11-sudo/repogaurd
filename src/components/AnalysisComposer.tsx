@@ -6,8 +6,6 @@ import { formatBytes } from '../utils/format';
 interface AnalysisComposerProps {
   isLoading: boolean;
   error: string | null;
-  preferJsonOutput: boolean;
-  onToggleJsonOutput: () => void;
   onClearError: () => void;
   onAnalyzeGithub: (url: string) => void;
   onAnalyzeZip: (file: File) => void;
@@ -16,8 +14,6 @@ interface AnalysisComposerProps {
 export default function AnalysisComposer({
   isLoading,
   error,
-  preferJsonOutput,
-  onToggleJsonOutput,
   onClearError,
   onAnalyzeGithub,
   onAnalyzeZip,
@@ -99,20 +95,8 @@ export default function AnalysisComposer({
           Scan repositories, detect vulnerabilities, and secure code.
         </p>
 
-        {/* Quick Mode Buttons: JSON & ZIP Upload */}
+        {/* Quick Action: ZIP Upload */}
         <div className="flex items-center gap-2.5 mb-6">
-          <button
-            type="button"
-            onClick={onToggleJsonOutput}
-            aria-pressed={preferJsonOutput}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-              preferJsonOutput
-                ? 'bg-white text-black border-white'
-                : 'bg-[#111113] text-zinc-300 border-white/[0.12] hover:border-white/[0.25] hover:text-white'
-            }`}
-          >
-            JSON
-          </button>
           <button
             type="button"
             disabled={isLoading}

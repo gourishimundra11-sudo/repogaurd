@@ -23,11 +23,6 @@ import {
 interface ReportViewProps {
   record: AnalysisRecord;
   defaultExportTab?: ExportTab;
-  constraints?: {
-    maxFileSizeMiB: number;
-    flagEmptyFiles: boolean;
-    requireTests: boolean;
-  };
   onStartNew: () => void;
 }
 
@@ -106,7 +101,6 @@ function PathList({
 export default function ReportView({
   record,
   defaultExportTab = 'markdown',
-  constraints,
   onStartNew,
 }: ReportViewProps) {
   const { report } = record;
@@ -114,15 +108,6 @@ export default function ReportView({
   const [copied, setCopied] = useState(false);
   const [checkedReviewItems, setCheckedReviewItems] = useState<Record<number, boolean>>({});
   const [showAllOversized, setShowAllOversized] = useState(false);
-
-  const visiblePriorities = report.priorities.filter((item) => {
-    if (constraints && !constraints.requireTests && item.category === 'Testing') return false;
-    if (constraints && !constraints.flagEmptyFiles && item.category === 'File hygiene') return false;
-    return true;
-  });
-
-  const maxBytesThreshold = (constraints?.maxFileSizeMiB ?? 1) * 1024 * 1024;
-  const filteredOversized = report.sizeChecks.overLimit.filter((f) => f.bytes > maxBytesThreshold);
 
   const statusInfo = statusMeta(report.status);
   const safeHref = isSafeGithubHref(record.sourceUrl) ? record.sourceUrl : undefined;
@@ -163,8 +148,8 @@ export default function ReportView({
     report.envChecks.committedAndOnDisk.length + report.envChecks.committedOnly.length;
 
   const oversizedVisible = showAllOversized
-    ? filteredOversized
-    : filteredOversized.slice(0, 6);
+    ? report.sizeChecks.overLimit
+    : report.sizeChecks.overLimit.slice(0, 6);
 
   return (
     <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
@@ -249,13 +234,13 @@ export default function ReportView({
           </p>
         </div>
         <div className="bg-[#141416] p-4">
-          <p className="text-xs text-slate-400">Files over {constraints?.maxFileSizeMiB ?? 1} MiB</p>
+          <p className="text-xs text-slate-400">Files over 1 MiB</p>
           <p
             className={`text-2xl font-bold font-mono tabular-nums mt-1 ${
-              filteredOversized.length > 0 ? 'text-amber-400' : 'text-slate-100'
+              report.sizeChecks.overLimit.length > 0 ? 'text-amber-400' : 'text-slate-100'
             }`}
           >
-            {filteredOversized.length.toLocaleString()}
+            {report.sizeChecks.overLimit.length.toLocaleString()}
           </p>
           <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
             Largest: {formatBytes(report.sizeChecks.largestBytes)}
@@ -275,7 +260,7 @@ export default function ReportView({
         </div>
 
         <ol className="divide-y divide-slate-800 bg-[#141416] border border-white/[0.08] rounded-xl overflow-hidden">
-          {visiblePriorities.map((item, idx) => {
+          {report.priorities.map((item, idx) => {
             const meta = priorityMeta(item.priority);
             return (
               <li key={`${item.category}-${idx}`} className="p-5 space-y-2.5">
@@ -542,16 +527,14 @@ export default function ReportView({
             <div className="md:col-span-8 space-y-4 text-sm">
               <div>
                 <div className="flex items-baseline justify-between mb-1.5">
-                  <span className="text-slate-300">
-                    Oversized files (&gt; {constraints?.maxFileSizeMiB ?? 1} MiB)
-                  </span>
+                  <span className="text-slate-300">Oversized files (&gt; 1 MiB)</span>
                   <span className="font-mono text-xs tabular-nums text-slate-300">
-                    {filteredOversized.length}
+                    {report.sizeChecks.overLimit.length}
                   </span>
                 </div>
-                {filteredOversized.length === 0 ? (
+                {report.sizeChecks.overLimit.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    None — all regular files are under {constraints?.maxFileSizeMiB ?? 1} MiB.
+                    None — all regular files are under 1 MiB.
                   </p>
                 ) : (
                   <div className="space-y-1.5">
@@ -568,7 +551,7 @@ export default function ReportView({
                         </div>
                       ))}
                     </div>
-                    {filteredOversized.length > 6 && (
+                    {report.sizeChecks.overLimit.length > 6 && (
                       <button
                         type="button"
                         onClick={() => setShowAllOversized((prev) => !prev)}
@@ -576,7 +559,7 @@ export default function ReportView({
                       >
                         {showAllOversized
                           ? 'Show fewer'
-                          : `Show ${filteredOversized.length - 6} more oversized files`}
+                          : `Show ${report.sizeChecks.overLimit.length - 6} more oversized files`}
                       </button>
                     )}
                   </div>

@@ -15,7 +15,6 @@ import {
   Search,
   Settings,
   Share2,
-  ShieldCheck,
   SquarePen,
   X,
 } from 'lucide-react';
@@ -24,13 +23,12 @@ import AuthModal from './components/AuthModal';
 import BrandMark from './components/BrandMark';
 import ReportView from './components/ReportView';
 import {
-  ConstraintsView,
   FeedbackModal,
   HistoryView,
   QuickSearchModal,
   RepositoriesView,
   SettingsView,
-  type ScanConstraints,
+  type ExportFormat,
 } from './components/WorkspaceViews';
 import { parseGithubUrlFlexible } from './lib/analyzer';
 import {
@@ -48,18 +46,11 @@ import {
 import type { AnalysisRecord } from './types/report';
 import { downloadTextFile } from './utils/format';
 
-type ActiveSection = 'chat' | 'history' | 'repositories' | 'report' | 'constraints' | 'settings';
+type ActiveSection = 'chat' | 'history' | 'repositories' | 'report' | 'settings';
 
 const STORAGE_KEY = 'mindx07_recent_checks_v1';
-const CONSTRAINTS_KEY = 'repogaurd_constraints_v1';
+const EXPORT_PREF_KEY = 'repogaurd_default_export_v1';
 const MAX_HISTORY = 20;
-
-const DEFAULT_CONSTRAINTS: ScanConstraints = {
-  maxFileSizeMiB: 1,
-  flagEmptyFiles: true,
-  requireTests: true,
-  defaultExport: 'markdown',
-};
 
 function loadHistory(): AnalysisRecord[] {
   try {
@@ -80,22 +71,13 @@ function saveHistory(records: AnalysisRecord[]) {
   }
 }
 
-function loadConstraints(): ScanConstraints {
+function loadDefaultExport(): ExportFormat {
   try {
-    const raw = localStorage.getItem(CONSTRAINTS_KEY);
-    if (!raw) return DEFAULT_CONSTRAINTS;
-    const parsed = JSON.parse(raw);
-    return {
-      maxFileSizeMiB: typeof parsed?.maxFileSizeMiB === 'number' ? parsed.maxFileSizeMiB : 1,
-      flagEmptyFiles: typeof parsed?.flagEmptyFiles === 'boolean' ? parsed.flagEmptyFiles : true,
-      requireTests: typeof parsed?.requireTests === 'boolean' ? parsed.requireTests : true,
-      defaultExport:
-        parsed?.defaultExport === 'json' || parsed?.defaultExport === 'cli'
-          ? parsed.defaultExport
-          : 'markdown',
-    };
+    const raw = localStorage.getItem(EXPORT_PREF_KEY);
+    if (raw === 'json' || raw === 'cli' || raw === 'markdown') return raw;
+    return 'markdown';
   } catch {
-    return DEFAULT_CONSTRAINTS;
+    return 'markdown';
   }
 }
 
@@ -158,7 +140,7 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [sharedFlash, setSharedFlash] = useState(false);
 
-  const [constraints, setConstraints] = useState<ScanConstraints>(() => loadConstraints());
+  const [defaultExport, setDefaultExport] = useState<ExportFormat>(() => loadDefaultExport());
   const [history, setHistory] = useState<AnalysisRecord[]>(() => loadHistory());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -183,11 +165,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CONSTRAINTS_KEY, JSON.stringify(constraints));
+      localStorage.setItem(EXPORT_PREF_KEY, defaultExport);
     } catch {
       // Ignore storage errors
     }
-  }, [constraints]);
+  }, [defaultExport]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -468,13 +450,13 @@ export default function App() {
       return;
     }
     const slug = target.report.projectName.replace(/[^a-zA-Z0-9_-]+/g, '-').toLowerCase();
-    if (constraints.defaultExport === 'json') {
+    if (defaultExport === 'json') {
       downloadTextFile(
         `${slug}-repogaurd.json`,
         JSON.stringify(target.report, null, 2),
         'application/json;charset=utf-8',
       );
-    } else if (constraints.defaultExport === 'cli') {
+    } else if (defaultExport === 'cli') {
       downloadTextFile(`${slug}-repogaurd.txt`, target.report.exports.cliText);
     } else {
       downloadTextFile(
@@ -496,9 +478,7 @@ export default function App() {
             ? activeRecord
               ? activeRecord.report.projectName
               : 'Security Report'
-            : section === 'constraints'
-              ? 'Constraints'
-              : 'Settings';
+            : 'Settings';
 
   const navItemClass = (isActive: boolean) =>
     `w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors text-left cursor-pointer ${
@@ -592,17 +572,6 @@ export default function App() {
             >
               <FileCheck2 className="w-4 h-4 shrink-0" />
               <span>Security Report</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSection('constraints');
-                closeMobileSidebar();
-              }}
-              className={navItemClass(section === 'constraints')}
-            >
-              <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Constraints</span>
             </button>
           </div>
         </div>
@@ -827,13 +796,11 @@ export default function App() {
               onAnalyzeSample={handleAnalyzeSample}
               onStartNew={handleStartNewChat}
             />
-          ) : section === 'constraints' ? (
-            <ConstraintsView constraints={constraints} onChange={setConstraints} />
           ) : section === 'settings' ? (
             <SettingsView
               user={user}
-              constraints={constraints}
-              onChangeConstraints={setConstraints}
+              defaultExport={defaultExport}
+              onChangeDefaultExport={setDefaultExport}
               onOpenLogin={() => setAuthModalOpen(true)}
               onSignOut={handleSignOut}
               onClearHistory={handleClearHistory}
@@ -842,10 +809,9 @@ export default function App() {
           ) : section === 'report' ? (
             activeRecord ? (
               <ReportView
-                key={`${activeRecord.id}-${constraints.defaultExport}`}
+                key={`${activeRecord.id}-${defaultExport}`}
                 record={activeRecord}
-                defaultExportTab={constraints.defaultExport}
-                constraints={constraints}
+                defaultExportTab={defaultExport}
                 onStartNew={handleStartNewChat}
               />
             ) : (
@@ -876,13 +842,6 @@ export default function App() {
             <AnalysisComposer
               isLoading={isLoading}
               error={error}
-              preferJsonOutput={constraints.defaultExport === 'json'}
-              onToggleJsonOutput={() =>
-                setConstraints((prev) => ({
-                  ...prev,
-                  defaultExport: prev.defaultExport === 'json' ? 'markdown' : 'json',
-                }))
-              }
               onClearError={() => setError(null)}
               onAnalyzeGithub={handleAnalyzeGithub}
               onAnalyzeZip={handleAnalyzeZip}
