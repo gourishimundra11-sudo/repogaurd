@@ -1,6 +1,6 @@
 # repogaurd – AI-Powered Repository Health Checker
 
-**RepoGuard** is an AI-powered platform designed to analyze GitHub repositories, identify potential code issues, and provide actionable insights to improve code quality, maintainability, and repository health.
+**repogaurd** is an AI-powered platform designed to analyze GitHub repositories, identify potential code issues, and provide actionable insights to improve code quality, maintainability, and repository health.
 
 ## Key Features
 - **Repository Analysis:** Examine repository structure and source code.
