@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, FileArchive, Loader2, Paperclip, Upload, X } from 'lucide-react';
+import { ArrowUp, FileArchive, Loader2, Paperclip, Plus, X } from 'lucide-react';
 import BrandMark from './BrandMark';
 import { formatBytes } from '../utils/format';
 
@@ -91,46 +91,38 @@ export default function AnalysisComposer({
           </h1>
         </div>
 
-        <p className="text-sm text-zinc-400 text-center mb-5">
+        <p className="text-sm text-zinc-400 text-center mb-7">
           Scan repositories, detect vulnerabilities, and secure code.
         </p>
 
-        {/* Quick Action: ZIP Upload */}
-        <div className="flex items-center gap-2.5 mb-6">
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => fileInputRef.current?.click()}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 ${
-              selectedFile
-                ? 'bg-white/[0.12] text-white border-white/[0.28]'
-                : 'bg-[#111113] text-zinc-300 border-white/[0.12] hover:border-white/[0.25] hover:text-white'
-            }`}
-          >
-            ZIP Upload
-          </button>
-        </div>
-
-        {/* Central Dark Composer Box */}
+        {/* Slim Single-Row Chatbox */}
         <form onSubmit={handleSubmit} className="w-full">
           <div
-            className={`w-full rounded-2xl bg-[#141416] border transition-colors overflow-hidden ${
+            className={`w-full h-[54px] rounded-full bg-[#171719] border pl-3 pr-2 flex items-center gap-2 transition-colors ${
               isDragging
-                ? 'border-white/40 bg-[#1A1A1E]'
-                : 'border-white/[0.1] focus-within:border-white/[0.22]'
+                ? 'border-white/40 bg-[#1D1D21]'
+                : 'border-white/[0.12] focus-within:border-white/[0.24]'
             }`}
           >
-            {/* Top Input Area */}
-            <div className="px-4 pt-4 pb-6 min-h-[76px] flex items-start">
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="Add ZIP file"
+              title="Add ZIP file"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+
+            <div className="flex-1 min-w-0 flex items-center">
               {selectedFile ? (
-                <div className="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-black/50 border border-white/[0.08]">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <FileArchive className="w-4 h-4 text-zinc-200 shrink-0" aria-hidden="true" />
-                    <span className="text-sm text-zinc-100 truncate">{selectedFile.name}</span>
-                    <span className="text-xs text-zinc-500 font-mono tabular-nums shrink-0">
-                      {formatBytes(selectedFile.size)}
-                    </span>
-                  </div>
+                <div className="inline-flex items-center gap-2 max-w-full px-3 py-1 rounded-full bg-white/[0.08] border border-white/[0.1]">
+                  <FileArchive className="w-3.5 h-3.5 text-zinc-200 shrink-0" aria-hidden="true" />
+                  <span className="text-xs text-zinc-100 truncate">{selectedFile.name}</span>
+                  <span className="text-[11px] text-zinc-400 font-mono tabular-nums shrink-0 hidden sm:inline">
+                    {formatBytes(selectedFile.size)}
+                  </span>
                   <button
                     type="button"
                     disabled={isLoading}
@@ -139,15 +131,15 @@ export default function AnalysisComposer({
                       onClearError();
                     }}
                     aria-label="Remove attached ZIP"
-                    className="p-1 text-zinc-400 hover:text-white rounded-md hover:bg-white/[0.08] transition-colors shrink-0 cursor-pointer"
+                    className="p-0.5 text-zinc-400 hover:text-white rounded-full hover:bg-white/[0.1] transition-colors shrink-0 cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ) : (
-                <div className="w-full">
+                <>
                   <label htmlFor="repogaurd-url-input" className="sr-only">
-                    Enter GitHub repository URL
+                    Paste GitHub URL or upload ZIP
                   </label>
                   <input
                     ref={inputRef}
@@ -159,59 +151,39 @@ export default function AnalysisComposer({
                       if (selectedFile) setSelectedFile(null);
                       if (error) onClearError();
                     }}
-                    placeholder="Enter GitHub repository URL..."
+                    placeholder="Paste GitHub URL or upload ZIP"
                     autoComplete="off"
                     spellCheck={false}
                     disabled={isLoading}
-                    className="w-full bg-transparent text-sm sm:text-[15px] text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                    className="w-full bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
                   />
-                </div>
+                </>
               )}
             </div>
 
-            {/* Bottom Controls Row Inside Box */}
-            <div className="flex items-center justify-between gap-3 px-4 pb-3.5 pt-1">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isLoading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-zinc-200 bg-[#1B1B1E] hover:bg-[#242428] border border-white/[0.1] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-                >
-                  <Upload className="w-3.5 h-3.5 text-zinc-300" aria-hidden="true" />
-                  <span>Upload ZIP</span>
-                </button>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-zinc-200 hover:text-white hover:bg-white/[0.06] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+            >
+              <Paperclip className="w-4 h-4 text-zinc-300" aria-hidden="true" />
+              <span>Upload ZIP</span>
+            </button>
 
-                <button
-                  type="button"
-                  disabled={isLoading}
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Attach ZIP archive"
-                  title="Attach ZIP archive"
-                  className="p-2 text-zinc-400 hover:text-white hover:bg-white/[0.07] rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  <Paperclip className="w-4 h-4" />
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={!canSubmit}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs font-semibold text-black bg-white hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-500 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    <span>Scanning...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Scan Repo</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              aria-label="Scan repository"
+              title="Scan repository"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white text-black hover:bg-zinc-200 disabled:bg-[#2A2A2D] disabled:text-zinc-500 transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
           {error && (
@@ -220,11 +192,6 @@ export default function AnalysisComposer({
             </p>
           )}
         </form>
-
-        {/* Helper Footer Text */}
-        <p className="mt-6 text-xs text-zinc-500 text-center">
-          Paste a repository URL or upload a ZIP file to start scanning.
-        </p>
       </div>
     </div>
   );
